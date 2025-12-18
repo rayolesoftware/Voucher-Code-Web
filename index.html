@@ -24,6 +24,7 @@
       border:1px solid rgba(255,255,255,.08); border-radius:20px; padding:28px;
       box-shadow:0 30px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
     }
+    [hidden]{display:none !important;}
     .header{
       display:flex; align-items:center; gap:12px; margin-bottom:10px;
     }
@@ -58,6 +59,10 @@
     .btn.secondary{
       background:transparent; color:var(--text);
       border:1px solid rgba(255,255,255,.14); box-shadow:none;
+    }
+    #claimWrap .btn{
+      width:100%; justify-content:center; padding:14px;
+      font-size:16px;
     }
     .row{display:flex; gap:10px; flex-wrap:wrap}
     .tips{margin-top:14px; color:var(--muted); font-size:13px}
@@ -99,14 +104,18 @@
       <small>Value:</small> <span id="amountText">₹0</span>
     </div>
 
-    <div class="code-wrap" aria-live="polite">
+    <div id="codeWrap" class="code-wrap" aria-live="polite">
       <div id="codeBox" class="code muted">No code found</div>
       <button id="copyBtn" class="btn" aria-label="Copy code" disabled>
         <span>📋</span> Copy
       </button>
     </div>
 
-    <div class="row">
+    <div id="claimWrap" class="code-wrap" hidden>
+      <button id="claimBtn" class="btn" type="button">🎁 Claim Voucher</button>
+    </div>
+
+    <div id="actionRow" class="row">
       <a id="redeemLink" class="btn secondary" href="https://play.google.com/redeem" target="_blank" rel="noopener">
         ↗ Redeem on Google Play
       </a>
@@ -145,6 +154,17 @@
     };
 
     const isLikelyPlayCode = (str) => /^[A-Z0-9]{4}(-?[A-Z0-9]{4}){3}$/.test(str);
+    const asHttpUrl = (value) => {
+      const trimmed = (value || "").trim();
+      if (!trimmed) return "";
+      const hasScheme = /^https?:\/\//i.test(trimmed);
+      if (!hasScheme && !trimmed.includes(".")) return "";
+      const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+      try {
+        const url = new URL(candidate);
+        return ["http:", "https:"].includes(url.protocol) ? url.toString() : "";
+      } catch { return ""; }
+    };
 
     const codeBox    = document.getElementById("codeBox");
     const copyBtn    = document.getElementById("copyBtn");
@@ -153,6 +173,10 @@
     const toast      = document.getElementById("toast");
     const valueBadge = document.getElementById("valueBadge");
     const amountText = document.getElementById("amountText");
+    const codeWrap   = document.getElementById("codeWrap");
+    const claimWrap  = document.getElementById("claimWrap");
+    const claimBtn   = document.getElementById("claimBtn");
+    const actionRow  = document.getElementById("actionRow");
 
     function showToast(msg){
       toast.textContent = msg;
@@ -214,7 +238,21 @@
     // --- init from URL ---
     const incomingCode = getParam(["code","voucher","value"]);
     const incomingAmt  = qs.get("amount");
-    setCode(incomingCode);
+    const claimUrl     = asHttpUrl(incomingCode);
+
+    if (claimUrl) {
+      codeWrap.hidden = true;
+      actionRow.hidden = true;
+      claimWrap.hidden = false;
+      claimBtn.addEventListener("click", () => {
+        window.open(claimUrl, "_blank", "noopener,noreferrer");
+      });
+    } else {
+      codeWrap.hidden = false;
+      actionRow.hidden = false;
+      claimWrap.hidden = true;
+      setCode(incomingCode);
+    }
     setAmount(incomingAmt);
 
     // --- events ---
